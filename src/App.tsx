@@ -6,10 +6,11 @@ import { supabase } from './supabase'
 type Contest = { contest_number: number; entrant_count: number }
 type DrawResult = { entry_id: string; contest_number: number; remaining: number }
 type FinalEntry = { school_name: string; contest_number: number }
-const initialContests = [1, 2, 3].map((contest_number) => ({ contest_number, entrant_count: 0 }))
+const contestCapacities: Record<number, number> = { 1: 4, 2: 3 }
+const totalCapacity = Object.values(contestCapacities).reduce((sum, capacity) => sum + capacity, 0)
+const initialContests = [1, 2].map((contest_number) => ({ contest_number, entrant_count: 0 }))
 const schoolOptions = [
   'Bomso Advent',
-  'Tweapease Pentecost',
   'Asuom DGM',
   'Asuom Jasper Community School',
   'Asuom Salvation Army',
@@ -68,7 +69,7 @@ export default function App() {
     setLoading(false)
     if (drawError) {
       const message = drawError.message
-      if (message.includes('DRAW_FULL')) setError('All nine places have been drawn. The ballot is now closed.')
+      if (message.includes('DRAW_FULL')) setError('All seven places have been drawn. The ballot is now closed.')
       else if (message.includes('SCHOOL_ALREADY_ENTERED')) setError('This school has already entered the draw. Each school gets one entry.')
       else setError('We couldn’t save that entry. Please check the school name and try again.')
       await refreshCounts()
@@ -86,7 +87,7 @@ export default function App() {
     setPdfError('')
     try {
       const { data, error: resultsError } = await supabase.rpc('get_final_draw_results')
-      if (resultsError || !data || data.length !== 9) {
+      if (resultsError || !data || data.length !== totalCapacity) {
         setPdfError('Final results are not available yet. Please refresh the page and try again.')
         return
       }
@@ -156,9 +157,9 @@ export default function App() {
       const summaryGap = 4
       const summaryStart = 145
       const summaries = [
-        ['09', 'SCHOOLS'],
-        ['03', 'CONTESTS'],
-        ['03', 'PLACES EACH'],
+        ['07', 'SCHOOLS'],
+        ['02', 'CONTESTS'],
+        ['4 + 3', 'PLACES'],
       ]
       summaries.forEach(([count, label], index) => {
         const x = summaryStart + index * (summaryW + summaryGap)
@@ -170,16 +171,16 @@ export default function App() {
         pdf.text(count, x + 5, summaryY + 8)
         pdf.setTextColor(...muted)
         pdf.setFontSize(6.5)
-        pdf.text(label, x + 15, summaryY + 8)
+        pdf.text(label, x + (label === 'PLACES' ? 25 : 15), summaryY + 8)
       })
 
-      // Three equal cards put each contest and its three schools on one page.
+      // Two equal cards put both contests and their seven schools on one page.
       const cardY = 82
-      const cardW = 85
+      const cardW = 128
       const cardH = 110
-      const cardGap = 7
-      const cardStart = 14
-      for (let contestNumber = 1; contestNumber <= 3; contestNumber += 1) {
+      const cardGap = 8
+      const cardStart = (pageWidth - (cardW * 2 + cardGap)) / 2
+      for (let contestNumber = 1; contestNumber <= 2; contestNumber += 1) {
         const cardX = cardStart + (contestNumber - 1) * (cardW + cardGap)
         pdf.setFillColor(255, 255, 255)
         pdf.setDrawColor(217, 228, 240)
@@ -203,7 +204,7 @@ export default function App() {
           .filter((entry) => entry.contest_number === contestNumber)
           .sort((a, b) => a.school_name.localeCompare(b.school_name))
         const rowTop = cardY + 24
-        const rowHeight = 27
+        const rowHeight = 20
         contestEntries.forEach((entry, index) => {
           const rowY = rowTop + index * rowHeight
           if (index > 0) {
@@ -242,7 +243,7 @@ export default function App() {
   }
 
   const total = contests.reduce((sum, contest) => sum + Number(contest.entrant_count), 0)
-  const full = total >= 9
+  const full = total >= totalCapacity
 
   return (
     <main className="page-shell">
@@ -266,10 +267,10 @@ export default function App() {
         </div>
       </section>
 
-      <section className="event-ribbon"><div><span className="ribbon-label">THE CHALLENGE</span><strong>THREE CONTESTS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE DRAW</span><strong>NINE SCHOOLS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE RULE</span><strong>ONE ENTRY EACH</strong></div></section>
+      <section className="event-ribbon"><div><span className="ribbon-label">THE CHALLENGE</span><strong>TWO CONTESTS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE DRAW</span><strong>SEVEN SCHOOLS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE RULE</span><strong>ONE ENTRY EACH</strong></div></section>
 
       <section className="draw-section" id="entry">
-        <div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> STEP INTO THE DRAW</div><h2>Which contest<br />will your school get?</h2></div><div className="places-counter"><span className="counter-number">{String(Math.max(0, 9 - total)).padStart(2, '0')}</span><span>PLACES<br />LEFT</span></div></div>
+        <div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> STEP INTO THE DRAW</div><h2>Which contest<br />will your school get?</h2></div><div className="places-counter"><span className="counter-number">{String(Math.max(0, totalCapacity - total)).padStart(2, '0')}</span><span>PLACES<br />LEFT</span></div></div>
         <div className="entry-grid">
           <form className="entry-card" onSubmit={submit}>
             <label htmlFor="school">SCHOOL NAME</label>
@@ -280,11 +281,11 @@ export default function App() {
             {full && <div className="pdf-download"><p>The draw is closed. Download the final school and contest assignments.</p><button type="button" className="pdf-button" onClick={downloadFinalResults} disabled={pdfLoading}>{pdfLoading ? <><LoaderCircle className="spin" size={16} /> PREPARING PDF…</> : <><Download size={16} /> DOWNLOAD FINAL RESULTS PDF</>}</button>{pdfError && <div className="error-message" role="alert">{pdfError}</div>}</div>}
             {!configured && <div className="setup-note">Ballot setup required: add your Supabase project keys to enable entries.</div>}
           </form>
-          <aside className="live-card"><div className="live-card-top"><span><span className="live-dot" /> LIVE CAPACITY</span><span className="mono">{String(total).padStart(2, '0')} / 09</span></div><div className="contest-list">{contests.map((contest) => <div className="contest-row" key={contest.contest_number}><div className="contest-id">0{contest.contest_number}</div><div className="contest-info"><div className="contest-name">Contest {contest.contest_number}</div><div className="slots" aria-label={`${contest.entrant_count} of 3 places filled`}>{[0, 1, 2].map((slot) => <span key={slot} className={slot < Number(contest.entrant_count) ? 'slot filled' : 'slot'} />)}</div></div><div className="contest-count">{contest.entrant_count}<span> / 3</span></div></div>)}</div><div className="capacity-foot"><span>THREE SCHOOLS PER CONTEST</span><span className="capacity-icon">↗</span></div></aside>
+          <aside className="live-card"><div className="live-card-top"><span><span className="live-dot" /> LIVE CAPACITY</span><span className="mono">{String(total).padStart(2, '0')} / 07</span></div><div className="contest-list">{contests.map((contest) => { const capacity = contestCapacities[contest.contest_number]; return <div className="contest-row" key={contest.contest_number}><div className="contest-id">0{contest.contest_number}</div><div className="contest-info"><div className="contest-name">Contest {contest.contest_number}</div><div className="slots" aria-label={`${contest.entrant_count} of ${capacity} places filled`}>{Array.from({ length: capacity }, (_, slot) => <span key={slot} className={slot < Number(contest.entrant_count) ? 'slot filled' : 'slot'} />)}</div></div><div className="contest-count">{contest.entrant_count}<span> / {capacity}</span></div></div>})}</div><div className="capacity-foot"><span>FOUR IN CONTEST 1 · THREE IN CONTEST 2</span><span className="capacity-icon">↗</span></div></aside>
         </div>
       </section>
 
-      <section className="how-section" id="how-it-works"><div className="how-title"><div className="eyebrow"><span className="eyebrow-line" /> FAIR DRAW, BIG ENERGY</div><h2>How it works</h2><p>One school, one shot.<br />Let the draw decide.</p></div><div className="steps"><article className="step"><div className="step-number">01</div><div><h3>Enter your school</h3><p>Use your school’s full name. Each school may enter once.</p></div></article><article className="step"><div className="step-number">02</div><div><h3>Get a contest number</h3><p>The draw randomly assigns an open place in Contest 1, 2 or 3.</p></div></article><article className="step"><div className="step-number">03</div><div><h3>Get ready to shine</h3><p>Three schools can be assigned to each contest. See you in December!</p></div></article></div></section>
+      <section className="how-section" id="how-it-works"><div className="how-title"><div className="eyebrow"><span className="eyebrow-line" /> FAIR DRAW, BIG ENERGY</div><h2>How it works</h2><p>One school, one shot.<br />Let the draw decide.</p></div><div className="steps"><article className="step"><div className="step-number">01</div><div><h3>Enter your school</h3><p>Use your school’s full name. Each school may enter once.</p></div></article><article className="step"><div className="step-number">02</div><div><h3>Get a contest number</h3><p>The draw randomly assigns an open place in Contest 1 or 2.</p></div></article><article className="step"><div className="step-number">03</div><div><h3>Get ready to shine</h3><p>Contest 1 takes four schools and Contest 2 takes three. See you in December!</p></div></article></div></section>
 
       <footer className="footer"><a className="brand" href="#top" aria-label="Prime Media Consult home"><img className="brand-logo" src="/prime-media-consult-logo.png" alt="Prime Media Consult" /></a><span>SCIENCE · MATHS · COMPUTING · 2026</span><span className="footer-motto">Promoting Education, Entertainment and More for The Future Children</span></footer>
     </main>
