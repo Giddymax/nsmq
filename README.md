@@ -1,6 +1,6 @@
 # Quiz Draw
 
-A small, responsive ballot for nine schools and three quiz contests. Each school can enter once; each contest has three places. Contest assignment is random among contests that still have space, and the database serializes entries so concurrent submissions cannot overfill a contest.
+A small, responsive ballot for seven schools and two quiz contests. Each school can enter once. Contest 1 has four places and Contest 2 has three. Assignment is random among contests that still have space, and the database serializes entries so concurrent submissions cannot overfill a contest.
 
 ## Supabase setup
 
@@ -16,7 +16,9 @@ A small, responsive ballot for nine schools and three quiz contests. Each school
 
 The browser only uses the Supabase anon key. The table has RLS enabled and no direct client table permissions; ballot entry and public capacity totals are exposed through narrowly scoped database functions. Do not put a service role key in the browser.
 
-The unique school key trims extra spaces and ignores capitalization, so `Oakfield High` and ` oakfield  high ` count as the same school. The ballot is first come, first served, with a hard cap of three schools per contest.
+The seven eligible schools are Bomso Advent, Asuom DGM, Asuom Jasper Community School, Asuom Presby, Asuom Roman Catholic, Tweapease Salvation Army, and Asuom New Ideal. Each can enter once. The draw assigns entries to Contest 1 (maximum 4) or Contest 2 (maximum 3), selecting randomly from contests that still have room.
+
+When you run the updated schema in an existing project, its one-time migration copies the previous ballot to the private `quiz_entries_archive_20261201` table and starts the new seven-place ballot empty. Later schema runs do not clear the new ballot.
 
 ## Deploy to Vercel
 
@@ -35,18 +37,4 @@ git remote add origin https://github.com/YOUR-ACCOUNT/YOUR-REPOSITORY.git
 git push -u origin main
 ```
 
-When all nine entries are assigned, the ballot reveals a **Download final results PDF** button. It retrieves the complete list through `get_final_draw_results`, which refuses to return school assignments until the draw has reached nine entries. If you already ran the schema before adding this feature, run the updated `supabase/schema.sql` again to create the new RPC function.
-
-## Password-protected ballot reset
-
-The site’s **Reset ballot** control calls the `reset-ballot` Supabase Edge Function. The password is checked on the server and must be stored as a Supabase Function Secret; it is not embedded in the frontend or SQL file. Failed attempts are limited to five per network fingerprint per 15-minute window using the private `quiz_reset_attempts` table. The Edge Function uses Supabase’s built-in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` secrets to clear entries. The service key is never sent to the browser.
-
-For an existing project, run the updated `supabase/schema.sql` in the SQL Editor, then link the Supabase CLI to that project and configure the function secret with the requested reset password (`1245`):
-
-```sh
-supabase link --project-ref YOUR_PROJECT_REF
-supabase secrets set QUIZ_RESET_PASSWORD=YOUR_RESET_PASSWORD
-supabase functions deploy reset-ballot
-```
-
-Replace `YOUR_RESET_PASSWORD` with `1245` when setting the secret. Keep the actual value out of Git. The function config allows public invocation because the website has no user login; password verification and rate limiting happen inside the function.
+When all seven entries are assigned, the ballot reveals a **Download final results PDF** button. It retrieves the complete list through `get_final_draw_results`, which only returns results after both contests are full. The PDF downloads as `contest-draw-result.pdf`.

@@ -4,7 +4,7 @@ create table if not exists public.quiz_entries (
   id uuid primary key default gen_random_uuid(),
   school_name text not null check (length(trim(school_name)) between 1 and 120),
   school_key text generated always as (lower(regexp_replace(trim(school_name), '\s+', ' ', 'g'))) stored,
-  contest_number integer not null check (contest_number between 1 and 3),
+  contest_number integer not null check (contest_number between 1 and 2),
   created_at timestamptz not null default now(),
   constraint quiz_entries_one_per_school unique (school_key)
 );
@@ -12,6 +12,44 @@ create table if not exists public.quiz_entries (
 alter table public.quiz_entries enable row level security;
 revoke all on public.quiz_entries from anon, authenticated;
 grant delete on public.quiz_entries to service_role;
+
+-- Preserve the previous draw once, then start the new seven-place ballot empty.
+create table if not exists public.quiz_draw_migrations (
+  migration_key text primary key,
+  applied_at timestamptz not null default now()
+);
+alter table public.quiz_draw_migrations enable row level security;
+revoke all on public.quiz_draw_migrations from public, anon, authenticated;
+
+create table if not exists public.quiz_entries_archive_20261201
+  (like public.quiz_entries including all);
+alter table public.quiz_entries_archive_20261201 enable row level security;
+revoke all on public.quiz_entries_archive_20261201 from public, anon, authenticated;
+
+do $$
+begin
+  if not exists (
+    select 1 from public.quiz_draw_migrations
+    where migration_key = '20261201_two_contest_draw'
+  ) then
+    insert into public.quiz_entries_archive_20261201
+      (id, school_name, contest_number, created_at)
+    select id, school_name, contest_number, created_at
+    from public.quiz_entries
+    on conflict (id) do nothing;
+
+    truncate table public.quiz_entries;
+
+    insert into public.quiz_draw_migrations (migration_key)
+    values ('20261201_two_contest_draw');
+  end if;
+end;
+$$;
+
+alter table public.quiz_entries
+  drop constraint if exists quiz_entries_contest_number_check;
+alter table public.quiz_entries
+  add constraint quiz_entries_contest_number_check check (contest_number between 1 and 2);
 
 create or replace function public.enter_quiz_draw(school_name text)
 returns table(entry_id uuid, contest_number integer, remaining integer)
@@ -22,10 +60,23 @@ as $$
 declare
   normalized_name text := trim(regexp_replace(school_name, '\s+', ' ', 'g'));
   chosen_contest integer;
+  chosen_capacity integer;
   new_entry uuid;
   spots_left integer;
 begin
   if normalized_name is null or length(normalized_name) = 0 or length(normalized_name) > 120 then
+    raise exception 'INVALID_SCHOOL_NAME';
+  end if;
+
+  if lower(normalized_name) not in (
+    'bomso advent',
+    'asuom dgm',
+    'asuom jasper community school',
+    'asuom presby',
+    'asuom roman catholic',
+    'tweapease salvation army',
+    'asuom new ideal'
+  ) then
     raise exception 'INVALID_SCHOOL_NAME';
   end if;
 
@@ -39,9 +90,9 @@ begin
     raise exception 'SCHOOL_ALREADY_ENTERED';
   end if;
 
-  select c.num into chosen_contest
-  from generate_series(1, 3) as c(num)
-  where (select count(*) from public.quiz_entries e where e.contest_number = c.num) < 3
+  select c.num, c.capacity into chosen_contest, chosen_capacity
+  from (values (1, 4), (2, 3)) as c(num, capacity)
+  where (select count(*) from public.quiz_entries e where e.contest_number = c.num) < c.capacity
   order by random()
   limit 1;
 
@@ -53,7 +104,7 @@ begin
   values (normalized_name, chosen_contest)
   returning id into new_entry;
 
-  select 3 - count(*) into spots_left
+  select chosen_capacity - count(*)::integer into spots_left
   from public.quiz_entries e where e.contest_number = chosen_contest;
 
   return query select new_entry, chosen_contest, spots_left;
@@ -67,7 +118,7 @@ security definer
 set search_path = public, pg_temp
 as $$
   select c.num::integer, count(e.id)
-  from generate_series(1, 3) as c(num)
+  from (values (1), (2)) as c(num)
   left join public.quiz_entries e on e.contest_number = c.num
   group by c.num
   order by c.num;
@@ -85,7 +136,12 @@ declare
   entry_total bigint;
 begin
   select count(*) into entry_total from public.quiz_entries;
-  if entry_total < 9 then
+  if entry_total <> 7 then
+    raise exception 'DRAW_NOT_CLOSED';
+  end if;
+
+  if (select count(*) from public.quiz_entries where contest_number = 1) <> 4
+    or (select count(*) from public.quiz_entries where contest_number = 2) <> 3 then
     raise exception 'DRAW_NOT_CLOSED';
   end if;
 

@@ -13,7 +13,6 @@ const schoolOptions = [
   'Bomso Advent',
   'Asuom DGM',
   'Asuom Jasper Community School',
-  'Asuom Salvation Army',
   'Asuom Presby',
   'Asuom Roman Catholic',
   'Tweapease Salvation Army',
