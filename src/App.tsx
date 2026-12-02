@@ -249,7 +249,7 @@ export default function App() {
         <div className="hero-copy">
           <h1>Science.<br />Maths.<br /><em>Computing.</em></h1>
           <div className="subject-stamp">THE SMC QUIZ</div>
-          <p className="hero-description">The schools are assigned to their contests. Bomso Advent completes Contest 1 when it enters.</p>
+          <p className="hero-description">Enter your school in the Prime Media Consult 2026 Science Maths &amp; Computing Quiz ballot.</p>
           <div className="event-facts"><span><CalendarDays size={15} /> 16 &amp; 19 DECEMBER 2026</span><span><MapPin size={15} /> ASUOM CIRCUIT</span></div>
           <a className="scroll-cue" href="#entry"><span className="scroll-icon"><ArrowDown size={15} /></span> ENTER THE SCHOOL DRAW</a>
         </div>
@@ -259,7 +259,7 @@ export default function App() {
         </div>
       </section>
 
-      <section className="event-ribbon"><div><span className="ribbon-label">THE CHALLENGE</span><strong>TWO CONTESTS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE DRAW</span><strong>SEVEN SCHOOLS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE RULE</span><strong>BOMSO ADVENT ENTERS</strong></div></section>
+      <section className="event-ribbon"><div><span className="ribbon-label">THE CHALLENGE</span><strong>TWO CONTESTS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE DRAW</span><strong>SEVEN SCHOOLS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE RULE</span><strong>ONE ENTRY EACH</strong></div></section>
 
       <section className="draw-section" id="entry">
         <div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> SCHOOL ENTRY</div><h2>Select your school</h2></div></div>
@@ -269,7 +269,7 @@ export default function App() {
             <div className="input-wrap"><select id="school" value={school} onChange={(e) => setSchool(e.target.value)} required disabled={loading || full}><option value="" disabled>Select your school</option>{schoolOptions.map((name) => <option key={name} value={name}>{name}</option>)}</select><span className="input-index">ONE ENTRY<br />PER SCHOOL</span></div>
             <div className="form-bottom"><button type="submit" disabled={loading || full || !school.trim()}>{loading ? <><LoaderCircle className="spin" size={16} /> ADDING SCHOOL…</> : full ? 'DRAW CLOSED' : <>ADD SCHOOL <ArrowUpRight size={16} /></>}</button></div>
             {error && <div className="error-message" role="alert">{error}</div>}
-            {draw && <div className="result-message" role="status"><span className="result-check"><Check size={17} /></span><span><b>Contest {draw.contest_number}!</b> Bomso Advent completes the four-school Contest 1 lineup.</span><span className="result-number">0{draw.contest_number}</span></div>}
+            {draw && <div className="result-message" role="status"><span className="result-check"><Check size={17} /></span><span><b>Contest {draw.contest_number}!</b> Your school has been added.</span><span className="result-number">0{draw.contest_number}</span></div>}
             {full && <div className="pdf-download"><p>The draw is closed. Download the final school and contest assignments.</p><button type="button" className="pdf-button" onClick={downloadFinalResults} disabled={pdfLoading}>{pdfLoading ? <><LoaderCircle className="spin" size={16} /> PREPARING PDF…</> : <><Download size={16} /> DOWNLOAD FINAL RESULTS PDF</>}</button>{pdfError && <div className="error-message" role="alert">{pdfError}</div>}</div>}
             {!configured && <div className="setup-note">Ballot setup required: add your Supabase project keys to enable entries.</div>}
           </form>
