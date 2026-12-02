@@ -9,7 +9,15 @@ type FinalEntry = { school_name: string; contest_number: number }
 const contestCapacities: Record<number, number> = { 1: 4, 3: 3 }
 const totalCapacity = Object.values(contestCapacities).reduce((sum, capacity) => sum + capacity, 0)
 const initialContests = [1, 3].map((contest_number) => ({ contest_number, entrant_count: 0 }))
-const schoolOptions = ['Bomso Advent']
+const schoolOptions = [
+  { name: 'Bomso Advent', disabled: false },
+  { name: 'Asuom Presby', disabled: true },
+  { name: 'Asuom Roman Catholic', disabled: true },
+  { name: 'Asuom DGM', disabled: true },
+  { name: 'Asuom New Ideal', disabled: true },
+  { name: 'Asuom Salvation', disabled: true },
+  { name: 'Asuom Jasper Community School', disabled: true },
+]
 const contestNumbers = [1, 3]
 
 async function loadPmcLogo() {
@@ -266,7 +274,7 @@ export default function App() {
         <div className="entry-grid">
           <form className="entry-card" onSubmit={submit}>
             <label htmlFor="school">SCHOOL NAME</label>
-            <div className="input-wrap"><select id="school" value={school} onChange={(e) => setSchool(e.target.value)} required disabled={loading || full}><option value="" disabled>Select your school</option>{schoolOptions.map((name) => <option key={name} value={name}>{name}</option>)}</select><span className="input-index">ONE ENTRY<br />PER SCHOOL</span></div>
+            <div className="input-wrap"><select id="school" value={school} onChange={(e) => setSchool(e.target.value)} required disabled={loading || full}><option value="" disabled>Select your school</option>{schoolOptions.map(({ name, disabled }) => <option key={name} value={name} disabled={disabled}>{name}</option>)}</select><span className="input-index">ONE ENTRY<br />PER SCHOOL</span></div>
             <div className="form-bottom"><button type="submit" disabled={loading || full || !school.trim()}>{loading ? <><LoaderCircle className="spin" size={16} /> ADDING SCHOOL…</> : full ? 'DRAW CLOSED' : <>ADD SCHOOL <ArrowUpRight size={16} /></>}</button></div>
             {error && <div className="error-message" role="alert">{error}</div>}
             {draw && <div className="result-message" role="status"><span className="result-check"><Check size={17} /></span><span><b>Contest {draw.contest_number}!</b> Your school has been added.</span><span className="result-number">0{draw.contest_number}</span></div>}
