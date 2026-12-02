@@ -262,7 +262,7 @@ export default function App() {
       <section className="event-ribbon"><div><span className="ribbon-label">THE CHALLENGE</span><strong>TWO CONTESTS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE DRAW</span><strong>SEVEN SCHOOLS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE RULE</span><strong>BOMSO ADVENT ENTERS</strong></div></section>
 
       <section className="draw-section" id="entry">
-        <div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> COMPLETE THE DRAW</div><h2>Bomso Advent<br />completes Contest 1</h2></div></div>
+        <div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> SCHOOL ENTRY</div><h2>Select your school</h2></div></div>
         <div className="entry-grid">
           <form className="entry-card" onSubmit={submit}>
             <label htmlFor="school">SCHOOL NAME</label>
