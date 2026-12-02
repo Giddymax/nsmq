@@ -17,4 +17,4 @@
   .input-index { flex: 0 0 auto; }
   .form-bottom { flex-direction: column; align-items: stretch; gap: 12px; }
   .form-bottom button { width: 100%; justify-content: space-between; white-space: normal; }
-}
+}.entry-grid{grid-template-columns:minmax(0,820px);justify-content:center}.entry-card{width:100%}@media(max-width:900px){.entry-grid{grid-template-columns:minmax(0,820px)}}@media(max-width:650px){.entry-grid{grid-template-columns:1fr}}
