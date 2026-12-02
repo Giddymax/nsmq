@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowUpRight, Check, CircleHelp, Download, LoaderCircle, MapPin, CalendarDays } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, Check, Download, LoaderCircle, MapPin, CalendarDays } from 'lucide-react'
 import { jsPDF } from 'jspdf'
 import { supabase } from './supabase'
 
@@ -242,7 +242,7 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="#top" aria-label="Prime Media Consult quiz home"><img className="brand-logo" src="/prime-media-consult-logo.png" alt="Prime Media Consult — Promoting Education, Entertainment and More for the Future Children" /></a>
         <div className="edition"><span className="live-dot" /> SCIENCE · MATHS · COMPUTING <span className="edition-year">/ 2026</span></div>
-        <a className="help-link" href="#how-it-works"><CircleHelp size={16} /> HOW IT WORKS <ArrowUpRight size={14} /></a>
+        <a className="help-link" href="#entry">SCHOOL ENTRY <ArrowUpRight size={14} /></a>
       </header>
 
       <section className="hero" id="top">
@@ -275,8 +275,6 @@ export default function App() {
           </form>
         </div>
       </section>
-
-      <section className="how-section" id="how-it-works"><div className="how-title"><div className="eyebrow"><span className="eyebrow-line" /> FIXED SCHOOL ASSIGNMENTS</div><h2>How it works</h2><p>Six schools are placed.<br />Bomso Advent completes Contest 1.</p></div><div className="steps"><article className="step"><div className="step-number">01</div><div><h3>Contest 1</h3><p>Asuom Presby, Asuom Roman Catholic, Asuom DGM, and Bomso Advent.</p></div></article><article className="step"><div className="step-number">02</div><div><h3>Contest 3</h3><p>Asuom New Ideal, Asuom Salvation, and Asuom Jasper Community School.</p></div></article><article className="step"><div className="step-number">03</div><div><h3>One remaining entry</h3><p>Bomso Advent is the only school in the dropdown and may enter once.</p></div></article></div></section>
 
       <footer className="footer"><a className="brand" href="#top" aria-label="Prime Media Consult home"><img className="brand-logo" src="/prime-media-consult-logo.png" alt="Prime Media Consult" /></a><span>SCIENCE · MATHS · COMPUTING · 2026</span><span className="footer-motto">Promoting Education, Entertainment and More for The Future Children</span></footer>
     </main>
