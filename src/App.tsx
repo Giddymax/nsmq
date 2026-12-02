@@ -6,18 +6,11 @@ import { supabase } from './supabase'
 type Contest = { contest_number: number; entrant_count: number }
 type DrawResult = { entry_id: string; contest_number: number; remaining: number }
 type FinalEntry = { school_name: string; contest_number: number }
-const contestCapacities: Record<number, number> = { 1: 4, 2: 3 }
+const contestCapacities: Record<number, number> = { 1: 4, 3: 3 }
 const totalCapacity = Object.values(contestCapacities).reduce((sum, capacity) => sum + capacity, 0)
-const initialContests = [1, 2].map((contest_number) => ({ contest_number, entrant_count: 0 }))
-const schoolOptions = [
-  'Bomso Advent',
-  'Asuom DGM',
-  'Asuom Jasper Community School',
-  'Asuom Presby',
-  'Asuom Roman Catholic',
-  'Tweapease Salvation Army',
-  'Asuom New Ideal',
-]
+const initialContests = [1, 3].map((contest_number) => ({ contest_number, entrant_count: 0 }))
+const schoolOptions = ['Bomso Advent']
+const contestNumbers = [1, 3]
 
 async function loadPmcLogo() {
   const response = await fetch('/prime-media-consult-logo.png')
@@ -173,14 +166,14 @@ export default function App() {
         pdf.text(label, x + (label === 'PLACES' ? 25 : 15), summaryY + 8)
       })
 
-      // Two equal cards put both contests and their seven schools on one page.
+      // Two equal cards show the fixed assignments for Contests 1 and 3.
       const cardY = 82
       const cardW = 128
       const cardH = 110
       const cardGap = 8
       const cardStart = (pageWidth - (cardW * 2 + cardGap)) / 2
-      for (let contestNumber = 1; contestNumber <= 2; contestNumber += 1) {
-        const cardX = cardStart + (contestNumber - 1) * (cardW + cardGap)
+      contestNumbers.forEach((contestNumber, cardIndex) => {
+        const cardX = cardStart + cardIndex * (cardW + cardGap)
         pdf.setFillColor(255, 255, 255)
         pdf.setDrawColor(217, 228, 240)
         pdf.setLineWidth(0.35)
@@ -221,7 +214,7 @@ export default function App() {
           const schoolLines = pdf.splitTextToSize(entry.school_name, cardW - 27)
           pdf.text(schoolLines, cardX + 18, rowY + 9, { lineHeightFactor: 1.2 })
         })
-      }
+      })
 
       pdf.setDrawColor(214, 225, 238)
       pdf.setLineWidth(0.35)
@@ -256,7 +249,7 @@ export default function App() {
         <div className="hero-copy">
           <h1>Science.<br />Maths.<br /><em>Computing.</em></h1>
           <div className="subject-stamp">THE SMC QUIZ</div>
-          <p className="hero-description">Enter your school in the Prime Media Consult 2026 Science Maths &amp; Computing Quiz draw and discover your contest number.</p>
+          <p className="hero-description">The schools are assigned to their contests. Bomso Advent completes Contest 1 when it enters.</p>
           <div className="event-facts"><span><CalendarDays size={15} /> 16 &amp; 19 DECEMBER 2026</span><span><MapPin size={15} /> ASUOM CIRCUIT</span></div>
           <a className="scroll-cue" href="#entry"><span className="scroll-icon"><ArrowDown size={15} /></span> ENTER THE SCHOOL DRAW</a>
         </div>
@@ -266,25 +259,25 @@ export default function App() {
         </div>
       </section>
 
-      <section className="event-ribbon"><div><span className="ribbon-label">THE CHALLENGE</span><strong>TWO CONTESTS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE DRAW</span><strong>SEVEN SCHOOLS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE RULE</span><strong>ONE ENTRY EACH</strong></div></section>
+      <section className="event-ribbon"><div><span className="ribbon-label">THE CHALLENGE</span><strong>TWO CONTESTS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE DRAW</span><strong>SEVEN SCHOOLS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE RULE</span><strong>BOMSO ADVENT ENTERS</strong></div></section>
 
       <section className="draw-section" id="entry">
-        <div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> STEP INTO THE DRAW</div><h2>Which contest<br />will your school get?</h2></div><div className="places-counter"><span className="counter-number">{String(Math.max(0, totalCapacity - total)).padStart(2, '0')}</span><span>PLACES<br />LEFT</span></div></div>
+        <div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> COMPLETE THE DRAW</div><h2>Bomso Advent<br />completes Contest 1</h2></div><div className="places-counter"><span className="counter-number">{String(Math.max(0, totalCapacity - total)).padStart(2, '0')}</span><span>PLACES<br />LEFT</span></div></div>
         <div className="entry-grid">
           <form className="entry-card" onSubmit={submit}>
             <label htmlFor="school">SCHOOL NAME</label>
             <div className="input-wrap"><select id="school" value={school} onChange={(e) => setSchool(e.target.value)} required disabled={loading || full}><option value="" disabled>Select your school</option>{schoolOptions.map((name) => <option key={name} value={name}>{name}</option>)}</select><span className="input-index">ONE ENTRY<br />PER SCHOOL</span></div>
-            <div className="form-bottom"><span className="form-hint">Every school enters once.<br />Your contest is picked at random.</span><button type="submit" disabled={loading || full || !school.trim()}>{loading ? <><LoaderCircle className="spin" size={16} /> DRAWING…</> : full ? 'DRAW CLOSED' : <>DRAW MY CONTEST <ArrowUpRight size={16} /></>}</button></div>
+            <div className="form-bottom"><span className="form-hint">Only Bomso Advent can enter here.<br />It is assigned to Contest 1.</span><button type="submit" disabled={loading || full || !school.trim()}>{loading ? <><LoaderCircle className="spin" size={16} /> ADDING SCHOOL…</> : full ? 'DRAW CLOSED' : <>ADD BOMSO ADVENT <ArrowUpRight size={16} /></>}</button></div>
             {error && <div className="error-message" role="alert">{error}</div>}
-            {draw && <div className="result-message" role="status"><span className="result-check"><Check size={17} /></span><span><b>Contest {draw.contest_number}!</b> Your school is in the draw. Each school may enter once.</span><span className="result-number">0{draw.contest_number}</span></div>}
+            {draw && <div className="result-message" role="status"><span className="result-check"><Check size={17} /></span><span><b>Contest {draw.contest_number}!</b> Bomso Advent completes the four-school Contest 1 lineup.</span><span className="result-number">0{draw.contest_number}</span></div>}
             {full && <div className="pdf-download"><p>The draw is closed. Download the final school and contest assignments.</p><button type="button" className="pdf-button" onClick={downloadFinalResults} disabled={pdfLoading}>{pdfLoading ? <><LoaderCircle className="spin" size={16} /> PREPARING PDF…</> : <><Download size={16} /> DOWNLOAD FINAL RESULTS PDF</>}</button>{pdfError && <div className="error-message" role="alert">{pdfError}</div>}</div>}
             {!configured && <div className="setup-note">Ballot setup required: add your Supabase project keys to enable entries.</div>}
           </form>
-          <aside className="live-card"><div className="live-card-top"><span><span className="live-dot" /> LIVE CAPACITY</span><span className="mono">{String(total).padStart(2, '0')} / 07</span></div><div className="contest-list">{contests.map((contest) => { const capacity = contestCapacities[contest.contest_number]; return <div className="contest-row" key={contest.contest_number}><div className="contest-id">0{contest.contest_number}</div><div className="contest-info"><div className="contest-name">Contest {contest.contest_number}</div><div className="slots" aria-label={`${contest.entrant_count} of ${capacity} places filled`}>{Array.from({ length: capacity }, (_, slot) => <span key={slot} className={slot < Number(contest.entrant_count) ? 'slot filled' : 'slot'} />)}</div></div><div className="contest-count">{contest.entrant_count}<span> / {capacity}</span></div></div>})}</div><div className="capacity-foot"><span>FOUR IN CONTEST 1 · THREE IN CONTEST 2</span><span className="capacity-icon">↗</span></div></aside>
+          <aside className="live-card"><div className="live-card-top"><span><span className="live-dot" /> LIVE ASSIGNMENTS</span><span className="mono">{String(total).padStart(2, '0')} / 07</span></div><div className="contest-list">{contests.map((contest) => { const capacity = contestCapacities[contest.contest_number]; return <div className="contest-row" key={contest.contest_number}><div className="contest-id">0{contest.contest_number}</div><div className="contest-info"><div className="contest-name">Contest {contest.contest_number}</div><div className="slots" aria-label={`${contest.entrant_count} of ${capacity} places filled`}>{Array.from({ length: capacity }, (_, slot) => <span key={slot} className={slot < Number(contest.entrant_count) ? 'slot filled' : 'slot'} />)}</div></div><div className="contest-count">{contest.entrant_count}<span> / {capacity}</span></div></div>})}</div><div className="capacity-foot"><span>CONTEST 1: 4 SCHOOLS · CONTEST 3: 3 SCHOOLS</span><span className="capacity-icon">↗</span></div></aside>
         </div>
       </section>
 
-      <section className="how-section" id="how-it-works"><div className="how-title"><div className="eyebrow"><span className="eyebrow-line" /> FAIR DRAW, BIG ENERGY</div><h2>How it works</h2><p>One school, one shot.<br />Let the draw decide.</p></div><div className="steps"><article className="step"><div className="step-number">01</div><div><h3>Enter your school</h3><p>Use your school’s full name. Each school may enter once.</p></div></article><article className="step"><div className="step-number">02</div><div><h3>Get a contest number</h3><p>The draw randomly assigns an open place in Contest 1 or 2.</p></div></article><article className="step"><div className="step-number">03</div><div><h3>Get ready to shine</h3><p>Contest 1 takes four schools and Contest 2 takes three. See you in December!</p></div></article></div></section>
+      <section className="how-section" id="how-it-works"><div className="how-title"><div className="eyebrow"><span className="eyebrow-line" /> FIXED SCHOOL ASSIGNMENTS</div><h2>How it works</h2><p>Six schools are placed.<br />Bomso Advent completes Contest 1.</p></div><div className="steps"><article className="step"><div className="step-number">01</div><div><h3>Contest 1</h3><p>Asuom Presby, Asuom Roman Catholic, Asuom DGM, and Bomso Advent.</p></div></article><article className="step"><div className="step-number">02</div><div><h3>Contest 3</h3><p>Asuom New Ideal, Asuom Salvation, and Asuom Jasper Community School.</p></div></article><article className="step"><div className="step-number">03</div><div><h3>One remaining entry</h3><p>Bomso Advent is the only school in the dropdown and may enter once.</p></div></article></div></section>
 
       <footer className="footer"><a className="brand" href="#top" aria-label="Prime Media Consult home"><img className="brand-logo" src="/prime-media-consult-logo.png" alt="Prime Media Consult" /></a><span>SCIENCE · MATHS · COMPUTING · 2026</span><span className="footer-motto">Promoting Education, Entertainment and More for The Future Children</span></footer>
     </main>

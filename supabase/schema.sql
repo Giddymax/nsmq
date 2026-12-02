@@ -4,7 +4,7 @@ create table if not exists public.quiz_entries (
   id uuid primary key default gen_random_uuid(),
   school_name text not null check (length(trim(school_name)) between 1 and 120),
   school_key text generated always as (lower(regexp_replace(trim(school_name), '\s+', ' ', 'g'))) stored,
-  contest_number integer not null check (contest_number between 1 and 2),
+  contest_number integer not null check (contest_number in (1, 3)),
   created_at timestamptz not null default now(),
   constraint quiz_entries_one_per_school unique (school_key)
 );
@@ -49,7 +49,37 @@ $$;
 alter table public.quiz_entries
   drop constraint if exists quiz_entries_contest_number_check;
 alter table public.quiz_entries
-  add constraint quiz_entries_contest_number_check check (contest_number between 1 and 2);
+  add constraint quiz_entries_contest_number_check check (contest_number in (1, 3));
+
+-- Archive the previous open draw, then seed the six schools already assigned
+-- to Contests 1 and 3. Bomso Advent remains the only public entry.
+do $$
+begin
+  if not exists (
+    select 1 from public.quiz_draw_migrations
+    where migration_key = '20261202_fixed_contests_1_3'
+  ) then
+    insert into public.quiz_entries_archive_20261201
+      (id, school_name, contest_number, created_at)
+    select id, school_name, contest_number, created_at
+    from public.quiz_entries
+    on conflict (id) do nothing;
+
+    truncate table public.quiz_entries;
+
+    insert into public.quiz_entries (school_name, contest_number) values
+      ('Asuom Presby', 1),
+      ('Asuom Roman Catholic', 1),
+      ('Asuom DGM', 1),
+      ('Asuom New Ideal', 3),
+      ('Asuom Salvation', 3),
+      ('Asuom Jasper Community School', 3);
+
+    insert into public.quiz_draw_migrations (migration_key)
+    values ('20261202_fixed_contests_1_3');
+  end if;
+end;
+$$;
 
 create or replace function public.enter_quiz_draw(school_name text)
 returns table(entry_id uuid, contest_number integer, remaining integer)
@@ -60,7 +90,7 @@ as $$
 declare
   normalized_name text := trim(regexp_replace(school_name, '\s+', ' ', 'g'));
   chosen_contest integer;
-  chosen_capacity integer;
+  chosen_capacity integer := 4;
   new_entry uuid;
   spots_left integer;
 begin
@@ -68,15 +98,7 @@ begin
     raise exception 'INVALID_SCHOOL_NAME';
   end if;
 
-  if lower(normalized_name) not in (
-    'bomso advent',
-    'asuom dgm',
-    'asuom jasper community school',
-    'asuom presby',
-    'asuom roman catholic',
-    'tweapease salvation army',
-    'asuom new ideal'
-  ) then
+  if lower(normalized_name) <> 'bomso advent' then
     raise exception 'INVALID_SCHOOL_NAME';
   end if;
 
@@ -90,11 +112,10 @@ begin
     raise exception 'SCHOOL_ALREADY_ENTERED';
   end if;
 
-  select c.num, c.capacity into chosen_contest, chosen_capacity
-  from (values (1, 4), (2, 3)) as c(num, capacity)
-  where (select count(*) from public.quiz_entries e where e.contest_number = c.num) < c.capacity
-  order by random()
-  limit 1;
+  chosen_contest := 1;
+  if (select count(*) from public.quiz_entries e where e.contest_number = 1) >= chosen_capacity then
+    raise exception 'DRAW_FULL';
+  end if;
 
   if chosen_contest is null then
     raise exception 'DRAW_FULL';
@@ -118,7 +139,7 @@ security definer
 set search_path = public, pg_temp
 as $$
   select c.num::integer, count(e.id)
-  from (values (1), (2)) as c(num)
+  from (values (1), (3)) as c(num)
   left join public.quiz_entries e on e.contest_number = c.num
   group by c.num
   order by c.num;
@@ -141,7 +162,7 @@ begin
   end if;
 
   if (select count(*) from public.quiz_entries where contest_number = 1) <> 4
-    or (select count(*) from public.quiz_entries where contest_number = 2) <> 3 then
+    or (select count(*) from public.quiz_entries where contest_number = 3) <> 3 then
     raise exception 'DRAW_NOT_CLOSED';
   end if;
 

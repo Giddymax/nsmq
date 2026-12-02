@@ -1,6 +1,6 @@
 # Quiz Draw
 
-A small, responsive ballot for seven schools and two quiz contests. Each school can enter once. Contest 1 has four places and Contest 2 has three. Assignment is random among contests that still have space, and the database serializes entries so concurrent submissions cannot overfill a contest.
+A small, responsive ballot for seven schools assigned to Contests 1 and 3. Asuom Presby, Asuom Roman Catholic, Asuom DGM, and Bomso Advent are in Contest 1. Asuom New Ideal, Asuom Salvation, and Asuom Jasper Community School are in Contest 3. Bomso Advent is the only school that can submit an entry; that submission completes the four-school Contest 1 lineup.
 
 ## Supabase setup
 
@@ -16,9 +16,9 @@ A small, responsive ballot for seven schools and two quiz contests. Each school 
 
 The browser only uses the Supabase anon key. The table has RLS enabled and no direct client table permissions; ballot entry and public capacity totals are exposed through narrowly scoped database functions. Do not put a service role key in the browser.
 
-The seven eligible schools are Bomso Advent, Asuom DGM, Asuom Jasper Community School, Asuom Presby, Asuom Roman Catholic, Tweapease Salvation Army, and Asuom New Ideal. Each can enter once. The draw assigns entries to Contest 1 (maximum 4) or Contest 2 (maximum 3), selecting randomly from contests that still have room.
+The seven schools and their contest assignments are fixed: Contest 1 has Asuom Presby, Asuom Roman Catholic, Asuom DGM, and Bomso Advent; Contest 3 has Asuom New Ideal, Asuom Salvation, and Asuom Jasper Community School. Only Bomso Advent appears in the entry dropdown, and it may be entered once.
 
-When you run the updated schema in an existing project, its one-time migration copies the previous ballot to the private `quiz_entries_archive_20261201` table and starts the new seven-place ballot empty. Later schema runs do not clear the new ballot.
+When you run the updated schema in an existing project, its one-time migration archives the previous ballot in the private `quiz_entries_archive_20261201` table, then seeds the six fixed assignments. It only permits Bomso Advent as the final public entry. Later schema runs do not clear or reseed the active draw.
 
 ## Deploy to Vercel
 
@@ -37,4 +37,4 @@ git remote add origin https://github.com/YOUR-ACCOUNT/YOUR-REPOSITORY.git
 git push -u origin main
 ```
 
-When all seven entries are assigned, the ballot reveals a **Download final results PDF** button. It retrieves the complete list through `get_final_draw_results`, which only returns results after both contests are full. The PDF downloads as `contest-draw-result.pdf`.
+The updated schema archives the previous draw, seeds the six fixed school assignments, and allows Bomso Advent to complete Contest 1 once. When all seven assignments are present, the ballot reveals a **Download final results PDF** button. The PDF downloads as `contest-draw-result.pdf`.
