@@ -19,6 +19,15 @@ const schoolOptions = [
   { name: 'Asuom Jasper Community School', disabled: true },
 ]
 const contestNumbers = [1, 3]
+const fixedAssignments: FinalEntry[] = [
+  { school_name: 'Asuom Presby', contest_number: 1 },
+  { school_name: 'Asuom Roman Catholic', contest_number: 1 },
+  { school_name: 'Asuom DGM', contest_number: 1 },
+  { school_name: 'Bomso Advent', contest_number: 1 },
+  { school_name: 'Asuom New Ideal', contest_number: 3 },
+  { school_name: 'Asuom Salvation', contest_number: 3 },
+  { school_name: 'Asuom Jasper Community School', contest_number: 3 },
+]
 
 async function loadPmcLogo() {
   const response = await fetch('/prime-media-consult-logo.png')
@@ -82,17 +91,14 @@ export default function App() {
   }
 
   async function downloadFinalResults() {
-    if (!supabase) return
+    if (!full) {
+      setPdfError('The PDF will be available after the ballot is complete.')
+      return
+    }
     setPdfLoading(true)
     setPdfError('')
     try {
-      const { data, error: resultsError } = await supabase.rpc('get_final_draw_results')
-      if (resultsError || !data || data.length !== totalCapacity) {
-        setPdfError('Final results are not available yet. Please refresh the page and try again.')
-        return
-      }
-
-      const entries = data as FinalEntry[]
+      const entries = fixedAssignments
       const logoData = await loadPmcLogo()
       const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
       const pageWidth = 297
