@@ -6,7 +6,7 @@ import { supabase } from './supabase'
 type Contest = { contest_number: number; entrant_count: number }
 type DrawResult = { entry_id: string; contest_number: number; remaining: number }
 type FinalEntry = { school_name: string; contest_number: number }
-const contestCapacities: Record<number, number> = { 1: 4, 3: 3 }
+const contestCapacities: Record<number, number> = { 1: 4, 3: 2 }
 const totalCapacity = Object.values(contestCapacities).reduce((sum, capacity) => sum + capacity, 0)
 const initialContests = [1, 3].map((contest_number) => ({ contest_number, entrant_count: 0 }))
 const schoolOptions = [
@@ -15,7 +15,6 @@ const schoolOptions = [
   { name: 'Asuom Roman Catholic', disabled: true },
   { name: 'Asuom DGM', disabled: true },
   { name: 'Asuom New Ideal', disabled: true },
-  { name: 'Asuom Salvation', disabled: true },
   { name: 'Asuom Jasper Community School', disabled: true },
 ]
 const contestNumbers = [1, 3]
@@ -25,7 +24,6 @@ const fixedAssignments: FinalEntry[] = [
   { school_name: 'Asuom DGM', contest_number: 1 },
   { school_name: 'Bomso Advent', contest_number: 1 },
   { school_name: 'Asuom New Ideal', contest_number: 3 },
-  { school_name: 'Asuom Salvation', contest_number: 3 },
   { school_name: 'Asuom Jasper Community School', contest_number: 3 },
 ]
 
@@ -78,7 +76,7 @@ export default function App() {
     setLoading(false)
     if (drawError) {
       const message = drawError.message
-      if (message.includes('DRAW_FULL')) setError('All seven places have been drawn. The ballot is now closed.')
+      if (message.includes('DRAW_FULL')) setError('All six places have been drawn. The ballot is now closed.')
       else if (message.includes('SCHOOL_ALREADY_ENTERED')) setError('This school has already entered the draw. Each school gets one entry.')
       else setError('We couldn’t save that entry. Please check the school name and try again.')
       await refreshCounts()
@@ -163,9 +161,9 @@ export default function App() {
       const summaryGap = 4
       const summaryStart = 145
       const summaries = [
-        ['07', 'SCHOOLS'],
+        ['06', 'SCHOOLS'],
         ['02', 'CONTESTS'],
-        ['4 + 3', 'PLACES'],
+        ['4 + 2', 'PLACES'],
       ]
       summaries.forEach(([count, label], index) => {
         const x = summaryStart + index * (summaryW + summaryGap)
@@ -273,7 +271,7 @@ export default function App() {
         </div>
       </section>
 
-      <section className="event-ribbon"><div><span className="ribbon-label">THE CHALLENGE</span><strong>TWO CONTESTS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE DRAW</span><strong>SEVEN SCHOOLS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE RULE</span><strong>ONE ENTRY EACH</strong></div></section>
+      <section className="event-ribbon"><div><span className="ribbon-label">THE CHALLENGE</span><strong>TWO CONTESTS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE DRAW</span><strong>SIX SCHOOLS</strong></div><span className="ribbon-plus">✳</span><div><span className="ribbon-label">THE RULE</span><strong>ONE ENTRY EACH</strong></div></section>
 
       <section className="draw-section" id="entry">
         <div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> SCHOOL ENTRY</div><h2>Select your school</h2></div></div>
