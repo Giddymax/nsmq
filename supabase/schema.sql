@@ -30,6 +30,7 @@ revoke all on public.quiz_entries_archive_20261201 from public, anon, authentica
 do $$
 declare
   unique_constraint record;
+  old_contest_check record;
 begin
   for unique_constraint in
     select conname from pg_constraint
@@ -37,6 +38,14 @@ begin
       and contype = 'u'
   loop
     execute format('alter table public.quiz_entries_archive_20261201 drop constraint %I', unique_constraint.conname);
+  end loop;
+  for old_contest_check in
+    select conname from pg_constraint
+    where conrelid = 'public.quiz_entries_archive_20261201'::regclass
+      and contype = 'c'
+      and pg_get_constraintdef(oid) ilike '%contest_number%'
+  loop
+    execute format('alter table public.quiz_entries_archive_20261201 drop constraint %I', old_contest_check.conname);
   end loop;
 end;
 $$;
@@ -95,6 +104,32 @@ begin
 end;
 $$;
 
+alter table public.quiz_entries
+  drop constraint if exists quiz_entries_contest_number_check;
+alter table public.quiz_entries
+  add constraint quiz_entries_contest_number_check check (contest_number in (1, 2));
+
+-- Start the six-school random draw in Contests 1 and 2 with an empty ballot.
+do $$
+begin
+  if not exists (
+    select 1 from public.quiz_draw_migrations
+    where migration_key = '20261217_random_contests_1_2'
+  ) then
+    insert into public.quiz_entries_archive_20261201
+      (id, school_name, contest_number, created_at)
+    select id, school_name, contest_number, created_at
+    from public.quiz_entries
+    on conflict (id) do nothing;
+
+    truncate table public.quiz_entries;
+
+    insert into public.quiz_draw_migrations (migration_key)
+    values ('20261217_random_contests_1_2');
+  end if;
+end;
+$$;
+
 create or replace function public.enter_quiz_draw(school_name text)
 returns table(entry_id uuid, contest_number integer, remaining integer)
 language plpgsql
@@ -104,7 +139,7 @@ as $$
 declare
   normalized_name text := trim(regexp_replace(school_name, '\s+', ' ', 'g'));
   chosen_contest integer;
-  chosen_capacity integer := 4;
+  chosen_capacity integer;
   new_entry uuid;
   spots_left integer;
 begin
@@ -112,7 +147,14 @@ begin
     raise exception 'INVALID_SCHOOL_NAME';
   end if;
 
-  if lower(normalized_name) <> 'bomso advent' then
+  if lower(normalized_name) not in (
+    'bomso advent',
+    'asuom presby',
+    'asuom roman catholic',
+    'asuom dgm',
+    'asuom new ideal',
+    'asuom jasper community school'
+  ) then
     raise exception 'INVALID_SCHOOL_NAME';
   end if;
 
@@ -126,8 +168,13 @@ begin
     raise exception 'SCHOOL_ALREADY_ENTERED';
   end if;
 
-  chosen_contest := 1;
-  if (select count(*) from public.quiz_entries e where e.contest_number = 1) >= chosen_capacity then
+  select c.num, c.capacity into chosen_contest, chosen_capacity
+  from (values (1, 3), (2, 3)) as c(num, capacity)
+  where (select count(*) from public.quiz_entries e where e.contest_number = c.num) < c.capacity
+  order by random()
+  limit 1;
+
+  if chosen_contest is null then
     raise exception 'DRAW_FULL';
   end if;
 
@@ -149,7 +196,7 @@ security definer
 set search_path = public, pg_temp
 as $$
   select c.num::integer, count(e.id)
-  from (values (1), (3)) as c(num)
+  from (values (1), (2)) as c(num)
   left join public.quiz_entries e on e.contest_number = c.num
   group by c.num
   order by c.num;
@@ -171,8 +218,8 @@ begin
     raise exception 'DRAW_NOT_CLOSED';
   end if;
 
-  if (select count(*) from public.quiz_entries where contest_number = 1) <> 4
-    or (select count(*) from public.quiz_entries where contest_number = 3) <> 2 then
+  if (select count(*) from public.quiz_entries where contest_number = 1) <> 3
+    or (select count(*) from public.quiz_entries where contest_number = 2) <> 3 then
     raise exception 'DRAW_NOT_CLOSED';
   end if;
 

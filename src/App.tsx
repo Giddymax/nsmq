@@ -6,26 +6,18 @@ import { supabase } from './supabase'
 type Contest = { contest_number: number; entrant_count: number }
 type DrawResult = { entry_id: string; contest_number: number; remaining: number }
 type FinalEntry = { school_name: string; contest_number: number }
-const contestCapacities: Record<number, number> = { 1: 4, 3: 2 }
+const contestCapacities: Record<number, number> = { 1: 3, 2: 3 }
 const totalCapacity = Object.values(contestCapacities).reduce((sum, capacity) => sum + capacity, 0)
-const initialContests = [1, 3].map((contest_number) => ({ contest_number, entrant_count: 0 }))
+const initialContests = [1, 2].map((contest_number) => ({ contest_number, entrant_count: 0 }))
 const schoolOptions = [
   { name: 'Bomso Advent', disabled: false },
-  { name: 'Asuom Presby', disabled: true },
-  { name: 'Asuom Roman Catholic', disabled: true },
-  { name: 'Asuom DGM', disabled: true },
-  { name: 'Asuom New Ideal', disabled: true },
-  { name: 'Asuom Jasper Community School', disabled: true },
+  { name: 'Asuom Presby', disabled: false },
+  { name: 'Asuom Roman Catholic', disabled: false },
+  { name: 'Asuom DGM', disabled: false },
+  { name: 'Asuom New Ideal', disabled: false },
+  { name: 'Asuom Jasper Community School', disabled: false },
 ]
-const contestNumbers = [1, 3]
-const fixedAssignments: FinalEntry[] = [
-  { school_name: 'Asuom Presby', contest_number: 1 },
-  { school_name: 'Asuom Roman Catholic', contest_number: 1 },
-  { school_name: 'Asuom DGM', contest_number: 1 },
-  { school_name: 'Bomso Advent', contest_number: 1 },
-  { school_name: 'Asuom New Ideal', contest_number: 3 },
-  { school_name: 'Asuom Jasper Community School', contest_number: 3 },
-]
+const contestNumbers = [1, 2]
 
 async function loadPmcLogo() {
   const response = await fetch('/prime-media-consult-logo.png')
@@ -96,7 +88,12 @@ export default function App() {
     setPdfLoading(true)
     setPdfError('')
     try {
-      const entries = fixedAssignments
+      const { data, error: resultsError } = await supabase!.rpc('get_final_draw_results')
+      if (resultsError || !data || data.length !== totalCapacity) {
+        setPdfError('Final results are not available yet. Refresh the page and try again.')
+        return
+      }
+      const entries = data as FinalEntry[]
       const logoData = await loadPmcLogo()
       const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
       const pageWidth = 297
@@ -163,7 +160,7 @@ export default function App() {
       const summaries = [
         ['06', 'SCHOOLS'],
         ['02', 'CONTESTS'],
-        ['4 + 2', 'PLACES'],
+        ['3 + 3', 'PLACES'],
       ]
       summaries.forEach(([count, label], index) => {
         const x = summaryStart + index * (summaryW + summaryGap)
@@ -178,7 +175,7 @@ export default function App() {
         pdf.text(label, x + (label === 'PLACES' ? 25 : 15), summaryY + 8)
       })
 
-      // Two equal cards show the fixed assignments for Contests 1 and 3.
+      // Two equal cards show the final randomized assignments for Contests 1 and 2.
       const cardY = 82
       const cardW = 128
       const cardH = 110
